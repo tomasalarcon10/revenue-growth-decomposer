@@ -1,0 +1,40 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revenue growth decomposer</title><script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<style>body{margin:0;background:#F7F8FB;color:#1F2430;font-family:Calibri,"Segoe UI",Arial,sans-serif}header{background:#1E2761;color:#fff;padding:22px 32px}header h1{margin:0;font-family:Cambria,Georgia,serif;font-size:28px}header p{margin:6px 0 0;color:#CADCFC;font-size:14px;max-width:1100px}
+.wrap{padding:20px 32px}.card{background:#fff;border:1px solid #E3E7EE;border-radius:10px;padding:16px;margin-bottom:14px}select{font:inherit;padding:5px;border-radius:6px}
+.kp{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}.k .v{font-family:Cambria,Georgia,serif;font-size:24px;font-weight:700;color:#1E2761}.k .s{color:#5B6475;font-size:13px}
+table{border-collapse:collapse;width:100%;font-size:13px}th{background:#1E2761;color:#fff;padding:6px;text-align:right}th:first-child,td:first-child{text-align:left}td{padding:5px 6px;border-bottom:1px solid #E3E7EE;text-align:right}.note{color:#5B6475;font-size:12px}</style></head><body>
+<header><h1>Where did the growth come from?</h1><p>A real UK online retailer (UCI Online Retail II): revenue in Dec 2010 - Nov 2011 vs Dec 2009 - Nov 2010, split exactly into new and churned customers, and, for customers who stayed, price, volume, mix and product changes.</p></header>
+<div class="wrap"><div class="card"><label>Market <select id="seg"><option>All</option><option>United Kingdom</option><option>International</option></select></label></div>
+<div class="card kp" id="kp"></div><div class="card"><div id="wf" style="height:480px"></div></div><div class="card" id="tbl"></div>
+<p class="note">Price, volume, mix and product effects are recomputed in this page from the product-level data of retained customers.</p></div>
+<script>
+const D = __DATA__;
+function retained(P) {
+  let Q1 = 0, Q2 = 0, V1 = 0, price = 0, p1q2 = 0, np = 0, dp = 0;
+  for (const [, q1, q2, v1, v2] of P) {
+    if (q1 > 0 && q2 > 0) { const p1 = v1 / q1, p2 = v2 / q2; Q1 += q1; Q2 += q2; V1 += v1; price += (p2 - p1) * q2; p1q2 += p1 * q2; }
+    else { if (q2 > 0) np += v2; if (q1 > 0) dp -= v1; }
+  }
+  const pb = V1 / Q1;
+  return {price, volume: (Q2 - Q1) * pb, mix: p1q2 - pb * Q2, new_products: np, discontinued_products: dp};
+}
+const $ = id => document.getElementById(id), m = v => (v >= 0 ? "+" : "") + "£" + (v / 1e6).toFixed(2) + "m";
+function render() {
+  const k = $("seg").value, s = D.seg[k], r = retained(D.prods[k]), steps = {...s.steps, ...r};
+  const st = s.stats;
+  $("kp").innerHTML = [["Revenue change", m(s.change), ((s.change / s.revenue_p1) * 100).toFixed(1) + "%"], ["Net customers", m(steps.new_customers + steps.churned_customers), `${st.new} new, ${st.churned} churned`],
+    ["Retained customers", m(st.retained_revenue_p2 - st.retained_revenue_p1), `${st.retained} customers`], ["Price", m(steps.price), "same products"],
+    ["Units of same products", ((st.units_p2 / st.units_p1 - 1) * 100).toFixed(0) + "%", "retained customers"]]
+    .map(([a, b, c]) => `<div class="k"><div class="s">${a}</div><div class="v">${b}</div><div class="s">${c}</div></div>`).join("");
+  const x = ["Revenue P1"].concat(D.steps.map(t => D.labels[t]), ["Revenue P2"]), y = [s.revenue_p1].concat(D.steps.map(t => steps[t]), [s.revenue_p2]);
+  Plotly.react("wf", [{type: "waterfall", x, y: y.map(v => v / 1e6), measure: ["absolute"].concat(D.steps.map(() => "relative"), ["total"]),
+    text: y.map((v, i) => i && i <= D.steps.length ? m(v) : "£" + (v / 1e6).toFixed(2) + "m"), textposition: "outside",
+    increasing: {marker: {color: "#1E7F5C"}}, decreasing: {marker: {color: "#B3412E"}}, totals: {marker: {color: "#1E2761"}}}],
+    {margin: {l: 50, r: 20, t: 30, b: 110}, yaxis: {range: [Math.min(s.revenue_p1, s.revenue_p2) / 1e6 * 0.55, Math.max(s.revenue_p1, s.revenue_p2) / 1e6 * 1.25]},
+     paper_bgcolor: "white", plot_bgcolor: "white"}, {displayModeBar: false});
+  $("tbl").innerHTML = "<table><tr><th>Driver</th><th>£</th><th>% of P1 revenue</th></tr>" + D.steps.map(t => `<tr><td>${D.labels[t]}</td><td>${Math.round(steps[t]).toLocaleString()}</td><td>${(steps[t] / s.revenue_p1 * 100).toFixed(1)}%</td></tr>`).join("") + "</table>";
+  window.__last = steps;
+}
+render(); $("seg").addEventListener("input", render); window.__api = {retained, D};
+</script></body></html>

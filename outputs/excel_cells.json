@@ -1,0 +1,32 @@
+{
+ "All": {
+  "file": "RevenueBridge_All.xlsx",
+  "price": "B13",
+  "volume": "B14",
+  "mix": "B15",
+  "new_products": "B16",
+  "discontinued_products": "B17",
+  "change": "B22",
+  "ok": "B23"
+ },
+ "United Kingdom": {
+  "file": "RevenueBridge_United_Kingdom.xlsx",
+  "price": "B13",
+  "volume": "B14",
+  "mix": "B15",
+  "new_products": "B16",
+  "discontinued_products": "B17",
+  "change": "B22",
+  "ok": "B23"
+ },
+ "International": {
+  "file": "RevenueBridge_International.xlsx",
+  "price": "B13",
+  "volume": "B14",
+  "mix": "B15",
+  "new_products": "B16",
+  "discontinued_products": "B17",
+  "change": "B22",
+  "ok": "B23"
+ }
+}
